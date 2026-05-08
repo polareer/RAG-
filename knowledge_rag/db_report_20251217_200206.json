@@ -1,0 +1,55 @@
+{
+  "生成时间": "2025-12-17T20:02:06.619353",
+  "集合总数": 6,
+  "文档总数": 13565,
+  "集合详情": [
+    {
+      "name": "qa_DL_EMS_J7",
+      "count": 13565,
+      "metadata": {
+        "description": "解放自主国六发动机_J7",
+        "language": "zh-CN"
+      }
+    },
+    {
+      "name": "qa_DL_EMS_YT",
+      "count": 0,
+      "metadata": {
+        "description": "解放自主国六发动机_鹰途",
+        "language": "zh-CN"
+      }
+    },
+    {
+      "name": "qa_Econtrol",
+      "count": 0,
+      "metadata": {
+        "language": "zh-CN",
+        "description": "锡柴_Econtrol"
+      }
+    },
+    {
+      "name": "qa_KANGMINGSI_CHAIYOU",
+      "count": 0,
+      "metadata": {
+        "description": "康明斯柴油机",
+        "language": "zh-CN"
+      }
+    },
+    {
+      "name": "qa_KANGMINGSI_QI",
+      "count": 0,
+      "metadata": {
+        "description": "康明斯天然气",
+        "language": "zh-CN"
+      }
+    },
+    {
+      "name": "qa_OH6",
+      "count": 0,
+      "metadata": {
+        "description": "潍柴天然气OH6",
+        "language": "zh-CN"
+      }
+    }
+  ]
+}

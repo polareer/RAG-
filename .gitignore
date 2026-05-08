@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+.venv/
+venv/
+env/
+
+# IDE
+.idea/
+.vscode/
+
+# Logs
+*.log
+logs/
+**/logs/
+backend_stdout.log
+backend_stderr.log
+frontend_stdout.log
+frontend_stderr.log
+
+# Runtime databases and indexes
+vector_db/
+**/vector_db/
+whoosh_index/
+**/whoosh_index/
+*.sqlite3
+*.db
+*.pickle
+*.bin
+MAIN_WRITELOCK
+
+# Generated or temporary data
+knowledge_preprocess/temp_excel_files/
+knowledge_preprocess/json_files/
+json_files/
+*.tmp
+*.bak
+
+# OS
+.DS_Store
+Thumbs.db

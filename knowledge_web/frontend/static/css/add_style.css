@@ -1,0 +1,252 @@
+/* 新增：最终答案区域样式 */
+.final-answer-section {
+    margin: 20px 0;
+    background: #f8f9fa;
+    border-radius: 10px;
+    border: 1px solid #e0e0e0;
+    overflow: hidden;
+}
+
+.final-answer-header {
+    background: #3498db;
+    color: white;
+    padding: 15px 20px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.final-answer-content {
+    padding: 20px;
+    font-size: 16px;
+    line-height: 1.6;
+    color: #2c3e50;
+    background: white;
+}
+
+.no-final-answer {
+    padding: 20px;
+    text-align: center;
+    color: #7f8c8d;
+    font-style: italic;
+}
+
+/* 修改：问答对折叠区域样式 */
+.qa-results-section {
+    margin-top: 20px;
+}
+
+.qa-results-header {
+    background: #f1f1f1;
+    padding: 12px 20px;
+    border-radius: 6px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: 1px solid #ddd;
+    transition: background-color 0.2s;
+}
+
+.qa-results-header:hover {
+    background: #e8e8e8;
+}
+
+.qa-results-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: bold;
+    color: #2c3e50;
+}
+
+.qa-count-badge {
+    background: #e74c3c;
+    color: white;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 12px;
+}
+
+.qa-results-toggle {
+    transition: transform 0.3s;
+}
+
+.qa-results-toggle.expanded {
+    transform: rotate(180deg);
+}
+
+.qa-results-content {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease-out;
+    background: white;
+    border: 1px solid #e0e0e0;
+    border-top: none;
+    border-radius: 0 0 6px 6px;
+}
+
+.qa-results-content.expanded {
+    max-height: 800px;
+    overflow-y: auto;
+}
+
+.qa-result-item {
+    padding: 15px;
+    border-bottom: 1px solid #eee;
+}
+
+.qa-result-item:last-child {
+    border-bottom: none;
+}
+
+.qa-question {
+    color: #2c3e50;
+    font-weight: 500;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.qa-answer {
+    color: #34495e;
+    line-height: 1.5;
+    background: #f8f9fa;
+    padding: 10px;
+    border-radius: 5px;
+    border-left: 3px solid #3498db;
+}
+
+.qa-metadata {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 10px;
+    font-size: 12px;
+    color: #7f8c8d;
+}
+/* 添加车辆详情样式 */
+.vehicle-details {
+    margin-top: 20px;
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease-out;
+    background: #f8f9fa;
+    border-radius: 8px;
+    border: 1px solid #e0e0e0;
+}
+
+.vehicle-details.expanded {
+    max-height: 500px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+.vehicle-details-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+}
+
+.vehicle-detail-item {
+    padding: 12px;
+    background: white;
+    border-radius: 6px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+.detail-label {
+    color: #7f8c8d;
+    font-size: 12px;
+    margin-bottom: 6px;
+}
+
+.detail-value {
+    color: #2c3e50;
+    font-weight: 500;
+    font-size: 14px;
+}
+
+.detail-value.highlight {
+    color: #e67e22;
+    font-weight: bold;
+}
+
+.query-button {
+    margin-top: 10px;
+    background: #1f77b4;
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.query-button:hover {
+    background: #1565c0;
+}
+
+.query-button:disabled {
+    background: #b0bec5;
+    cursor: not-allowed;
+}
+
+.vehicle-not-found {
+    background: #fde8e8;
+    padding: 15px;
+    border-radius: 8px;
+    margin-top: 20px;
+    border-left: 4px solid #e74c3c;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* 加载状态样式 */
+.loading-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px;
+    background: #f8f9fa;
+    border-radius: 10px;
+    margin: 20px 0;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+}
+
+.loading-spinner {
+    width: 50px;
+    height: 50px;
+    border: 4px solid #f3f3f3;
+    border-top: 4px solid #3498db;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin-bottom: 15px;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+.loading-text {
+    font-size: 16px;
+    color: #3498db;
+    font-weight: 500;
+}
+
+/* 可以添加一些动画效果 */
+.loading-container {
+    animation: fadeIn 0.3s ease-in;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}

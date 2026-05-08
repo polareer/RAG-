@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能问答系统</title>
+    <link rel="stylesheet" href="static/css/style.css">
+    <link href="https://cdn.bootcdn.net/ajax/libs/font-awesome/5.15.4/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="static/css/add_style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔍 智能问答系统</h1>
+        </header>
+
+        <div class="main-content">
+            <div class="vehicle-filter">
+                <div class="param-group">
+                    <div class="input-field">
+                        <label>车辆信息</label>
+                        <div class="input-groups-container">
+                            <div class="input-groups">
+                                <div class="input-group">
+                                    <label for="vin">VIN码</label>
+                                    <input type="text" id="vin" placeholder="输入VIN码">
+                                </div>
+                                <div class="input-group">
+                                    <label for="vehicle_number">车牌号</label>
+                                    <input type="text" id="vehicle_number" placeholder="输入车牌号">
+                                </div>
+                            </div>
+                            <button id="queryVehicleBtn" class="query-button" onclick="queryVehicleInfo()">
+                                <i class="fas fa-search"></i> 查询车辆信息
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 车辆详细信息区域 -->
+                <div id="vehicleDetails" class="vehicle-details">
+                    <!-- 车辆信息将动态插入这里 -->
+                </div>
+            </div>
+            
+            <div class="search-section">
+                <div class="search-box">
+                    <textarea id="questionInput" placeholder="请输入您的问题...例如：智尊版L有什么特点？"></textarea>
+                    <button id="searchBtn" onclick="performSearch()">
+                        <i class="fas fa-search"></i> 搜索
+                    </button>
+                </div>
+
+                <div class="search-params">
+                    <div class="search-params select">
+                        <label for="filterLabelSelect">问题类别 <span style="color: red;">*</span>:</label>
+                        <select id="filterLabelSelect" required style="padding: 8px; border-radius: 4px; border: 1px solid #ccc; width: 200px;">
+                            <option value="" disabled selected>请选择问题类别</option>
+                            <option value="用车">用车</option>
+                            <option value="保用">保用</option>
+                            <option value="故障码">故障码</option>
+                            <option value="保养">保养</option>
+                        </select>
+                    </div>
+
+                    <div class="param-group">
+                        <label>最终返回数量:</label>
+                        <input type="range" id="topK" min="1" max="10" value="5">
+                        <span id="topKValue">5</span>
+                    </div>
+                    <div class="param-group">
+                        <label>最小相似度:</label>
+                        <input type="range" id="minScore" min="0.1" max="0.9" value="0.3" step="0.1">
+                        <span id="minScoreValue">0.3</span>
+                    </div>
+                    <div class="control-group">
+                        <label class="switch-label">
+                            <input type="checkbox" id="semanticSwitch" checked>
+                            <span class="slider"></span>
+                            <span class="switch-text">语义优化</span>
+                        </label>
+                        <div class="tooltip">
+                            <svg class="tooltip-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+                                <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                            </svg>
+                            <span class="tooltiptext">开启后使用语义分析优化查询，提高搜索准确性</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="loadingContainer" class="loading-container" style="display: none;">
+                <div class="loading-spinner"></div>
+                <div class="loading-text">正在加载中...</div>
+            </div>
+
+            <div id="finalAnswerContainer" class="final-answer-section" style="display: none;">
+                <div class="final-answer-header">
+                    <i class="fas fa-lightbulb"></i>
+                    <span>最终答案</span>
+                </div>
+                <div id="finalAnswerContent" class="final-answer-content">
+                    <!-- 最终答案将动态插入这里 -->
+                </div>
+            </div>
+
+            <!-- 修改现有的 <div class="results-section" id="resultsContainer"> -->
+            <div id="qaResultsContainer" class="qa-results-section" style="display: none;">
+                <div class="qa-results-header" onclick="toggleQAResults()">
+                    <div class="qa-results-title">
+                        <i class="fas fa-file-alt"></i>
+                        <span>检索到的问答对</span>
+                        <!-- <span id="qaCountBadge" class="qa-count-badge">0</span> -->
+                    </div>
+                    <div class="qa-results-toggle">
+                        <i class="fas fa-chevron-down"></i>
+                    </div>
+                </div>
+                <div id="qaResultsContent" class="qa-results-content">
+                    <!-- 问答对将动态插入这里 -->
+                </div>
+            </div>
+
+            <div class="example-questions">
+                <h3>💡 示例问题</h3>
+                <div class="example-buttons">
+                    <button onclick="setQuestion('智尊版L有什么特点？')">智尊版L有什么特点？</button>
+                    <button onclick="setQuestion('更换润滑油时，需要注意什么？')">更换润滑油时，需要注意什么？</button>
+                    <button onclick="setQuestion('低油耗技术会有什么影响吗对环境？')">低油耗技术会有什么影响吗对环境？</button>
+                    <button onclick="setQuestion('如何开启智能驾驶功能？')">如何开启智能驾驶功能？</button>
+                    <button onclick="setQuestion('车辆保养周期是多久？')">车辆保养周期是多久？</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="static/js/main.js"></script>
+    <script>
+        // 初始化UI元素
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('页面加载完成，开始初始化...');
+            
+            // 设置范围滑块的值显示
+            const topK = document.getElementById('topK');
+            const topKValue = document.getElementById('topKValue');
+            const minScore = document.getElementById('minScore');
+            const minScoreValue = document.getElementById('minScoreValue');
+            
+            console.log('UI元素获取状态:', {
+                topK: !!topK,
+                topKValue: !!topKValue,
+                minScore: !!minScore,
+                minScoreValue: !!minScoreValue
+            });
+
+            topK.addEventListener('input', () => {
+                topKValue.textContent = topK.value;
+            });
+
+            minScore.addEventListener('input', () => {
+                minScoreValue.textContent = minScore.value;
+            });
+
+            // 添加回车键支持
+            document.getElementById('vin').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    queryVehicleInfo();
+                }
+            });
+
+            document.getElementById('vehicle_number').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    queryVehicleInfo();
+                }
+            });
+        });
+
+        // 查询车辆信息
+        async function queryVehicleInfo() {
+            const vin = document.getElementById('vin').value.trim();
+            const vehicle_number = document.getElementById('vehicle_number').value.trim();
+            const queryBtn = document.getElementById('queryVehicleBtn');
+            const vehicleDetails = document.getElementById('vehicleDetails');
+            
+            if (!vin && !vehicle_number) {
+                alert('请输入VIN码或车牌号！');
+                return;
+            }
+
+            // 禁用按钮，显示加载状态
+            queryBtn.disabled = true;
+            queryBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 查询中...';
+
+            try {
+                // 调用验证车辆的函数
+                const validationResult = await validateVehicle(vin, vehicle_number);
+                
+                // 清空详情区域
+                vehicleDetails.innerHTML = '';
+                
+                if (!validationResult.valid) {
+                    // 验证失败
+                    vehicleDetails.innerHTML = `
+                        <div class="vehicle-not-found">
+                            <i class="fas fa-exclamation-triangle" style="color: #e74c3c; font-size: 20px;"></i>
+                            <div>
+                                <strong style="color: #c0392b;">查询失败</strong>
+                                <div style="color: #7f8c8d; margin-top: 5px; font-size: 14px;">
+                                    ${validationResult.message || '未知错误'}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    vehicleDetails.classList.add('expanded');
+                    return;
+                }
+
+                if (!validationResult.vehicle_found) {
+                    // 车辆不存在
+                    vehicleDetails.innerHTML = `
+                        <div class="vehicle-not-found">
+                            <i class="fas fa-exclamation-triangle" style="color: #e74c3c; font-size: 20px;"></i>
+                            <div>
+                                <strong style="color: #c0392b;">数据库中没有该车辆</strong>
+                                <div style="color: #7f8c8d; margin-top: 5px; font-size: 14px;">
+                                    VIN: ${vin || '未输入'} | 车牌号: ${vehicle_number || '未输入'}
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    vehicleDetails.classList.add('expanded');
+                    return;
+                }
+
+                // 车辆存在，显示详细信息
+                const vehicleInfo = validationResult.vehicle_info;
+                const factoryMap = {
+                    1: '青岛',
+                    2: '本部'
+                };
+                const fuelMap = {
+                    100: '柴油',
+                    101: '天然气',
+                    201: '混动'
+                };
+                const factoryText = factoryMap[vehicleInfo.vehicle_factory] ?? '未知';
+                const fuelText = fuelMap[vehicleInfo.vehicle_fuel_type] ?? '未知';
+                
+                const vehicleInfoHTML = `
+                    <div style="margin-bottom: 15px; color: #27ae60; font-weight: bold; display: flex; align-items: center; gap: 10px;">
+                        <i class="fas fa-car"></i>
+                        <span>车辆详细信息</span>
+                        <span style="font-size: 12px; color: #7f8c8d; font-weight: normal;">
+                            (查询方式: ${validationResult.query_by === 'vin' ? '按VIN码查询' : '按车牌号查询'})
+                        </span>
+                    </div>
+                    
+                    <div class="vehicle-details-grid">
+                        <div class="vehicle-detail-item">
+                            <div class="detail-label">VIN码</div>
+                            <div class="detail-value">${vehicleInfo.vin || '未知'}</div>
+                        </div>
+                        
+                        <div class="vehicle-detail-item">
+                            <div class="detail-label">车牌号</div>
+                            <div class="detail-value">${vehicleInfo.vehicle_number || '未知'}</div>
+                        </div>
+                        
+                        <div class="vehicle-detail-item">
+                            <div class="detail-label">终端ID</div>
+                            <div class="detail-value">${vehicleInfo.terminal_id || '未知'}</div>
+                        </div>
+                        
+                        <div class="vehicle-detail-item">
+                            <div class="detail-label">车辆厂家</div>
+                            <div class="detail-value">${factoryText}</div>
+                        </div>
+                        
+                        <div class="vehicle-detail-item">
+                            <div class="detail-label">车辆系列</div>
+                            <div class="detail-value">${vehicleInfo.vehicle_series || '未知'}</div>
+                        </div>
+                        
+                        <div class="vehicle-detail-item">
+                            <div class="detail-label">车辆类型</div>
+                            <div class="detail-value">${vehicleInfo.vehicle_type || '未知'}</div>
+                        </div>
+                        
+                        <div class="vehicle-detail-item">
+                            <div class="detail-label">燃料类型</div>
+                            <div class="detail-value">${fuelText}</div>
+                        </div>
+                        
+                        <div class="vehicle-detail-item">
+                            <div class="detail-label">发动机制造商</div>
+                            <div class="detail-value">${vehicleInfo.engine_factory || '未知'}</div>
+                        </div>
+                        
+                        <div class="vehicle-detail-item">
+                            <div class="detail-label">发动机型号</div>
+                            <div class="detail-value highlight">${vehicleInfo.engine_model || '未知'}</div>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top: 20px; padding: 10px; background: #e8f4fd; border-radius: 6px; font-size: 13px; color: #1f77b4;">
+                        <i class="fas fa-info-circle"></i> 
+                        提示：查询到车辆信息后，您可以继续在下方输入问题进行智能问答搜索。
+                    </div>
+                `;
+                
+                vehicleDetails.innerHTML = vehicleInfoHTML;
+                vehicleDetails.classList.add('expanded');
+                
+            } catch (error) {
+                console.error('查询车辆信息出错:', error);
+                vehicleDetails.innerHTML = `
+                    <div class="vehicle-not-found">
+                        <i class="fas fa-exclamation-triangle" style="color: #e74c3c; font-size: 20px;"></i>
+                        <div>
+                            <strong style="color: #c0392b;">查询出错</strong>
+                            <div style="color: #7f8c8d; margin-top: 5px; font-size: 14px;">
+                                ${error.message || '未知错误'}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                vehicleDetails.classList.add('expanded');
+            } finally {
+                // 恢复按钮状态
+                queryBtn.disabled = false;
+                queryBtn.innerHTML = '<i class="fas fa-search"></i> 查询车辆信息';
+            }
+        }
+
+        // 从现有的 validateVehicle 函数复制过来（保持原有功能）
+        async function validateVehicle(vin, vehicle_number) {
+            if (!vin && !vehicle_number) {
+                return {
+                    valid: false,
+                    message: "请输入VIN码或车牌号"
+                };
+            }
+
+            try {
+                const backendHost = window.location.hostname || 'localhost';
+                const backendUrl = `http://${backendHost}:8000/get-vehicle-info`;
+                
+                const params = new URLSearchParams();
+                if (vin) params.append('vin', vin);
+                if (vehicle_number) params.append('vehicle_number', vehicle_number);
+                
+                const response = await fetch(`${backendUrl}?${params.toString()}`, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    return {
+                        valid: true,
+                        vehicle_info: data.vehicle_info,
+                        vehicle_found: true,
+                        query_by: data.query_by,
+                        matched_vehicle: data.matched_vehicle
+                    };
+                } else if (response.status === 404) {
+                    return {
+                        valid: true,
+                        vehicle_found: false,
+                        message: "数据库中没有该车辆"
+                    };
+                } else {
+                    const errorData = await response.json();
+                    throw new Error(errorData.detail || `验证失败: ${response.status}`);
+                }
+            } catch (error) {
+                console.error('车辆验证出错:', error);
+                return {
+                    valid: false,
+                    message: `车辆验证出错: ${error.message}`
+                };
+            }
+        }
+        
+        // 设置示例问题
+        function setQuestion(question) {
+            document.getElementById('questionInput').value = question;
+            performSearch();
+        }
+
+        // 复制文本功能
+        function copyText(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                // 复制成功的处理
+            }).catch(err => {
+                console.error('复制失败:', err);
+            });
+        }
+
+        // 显示加载状态
+        function showLoading() {
+            // 隐藏最终答案和问答对区域
+            document.getElementById('finalAnswerContainer').style.display = 'none';
+            document.getElementById('qaResultsContainer').style.display = 'none';
+            
+            // 显示加载容器
+            const loadingContainer = document.getElementById('loadingContainer');
+            loadingContainer.style.display = 'flex';
+            
+            // 确保容器可见
+            loadingContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function hideLoading() {
+            const loadingContainer = document.getElementById('loadingContainer');
+            loadingContainer.style.display = 'none';
+        }
+
+        // 切换问答对折叠状态
+        function toggleQAResults() {
+            const qaResultsContent = document.getElementById('qaResultsContent');
+            const qaResultsToggle = document.querySelector('.qa-results-toggle');
+            
+            qaResultsContent.classList.toggle('expanded');
+            qaResultsToggle.classList.toggle('expanded');
+        }
+
+        // 显示最终答案和问答对
+        function displayFinalAnswerAndQA(data) {
+            console.log('显示搜索结果数据:', data); // 调试信息
+            console.log('数据所有字段:', Object.keys(data));
+            
+            // 获取最终答案和问答对
+            const finalAnswer = data.generated_answer || data.summary_info || data.final_answer || '';
+            const qaResults = Array.isArray(data.results) ? data.results : [];
+            console.log('提取的最终答案:', finalAnswer);
+            console.log('最终答案长度:', finalAnswer.length);
+            console.log('最终答案类型:', typeof finalAnswer);
+            console.log('问答对数量:', qaResults.length);
+
+            console.log('最终答案:', finalAnswer); // 调试信息
+            console.log('问答对数量:', qaResults.length); // 调试信息
+            
+            // 显示最终答案区域
+            const finalAnswerContainer = document.getElementById('finalAnswerContainer');
+            const finalAnswerContent = document.getElementById('finalAnswerContent');
+            
+            if (finalAnswer && finalAnswer.trim().length > 0) {
+            console.log('找到有效最终答案，长度:', finalAnswer.length);
+            
+            // 格式化答案显示
+            const formattedAnswer = finalAnswer
+                .replace(/【答案正文】/g, '<div class="answer-title">📋 答案</div>')
+                .replace(/\n/g, '<br>')
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.*?)\*/g, '<em>$1</em>');
+            
+            finalAnswerContent.innerHTML = `
+                <div class="generated-answer-container">
+                    <div class="answer-header">
+                        <button onclick="copyToClipboard('${finalAnswer.replace(/'/g, "\\'")}')" 
+                                class="copy-btn" title="复制答案">
+                            <i class="fas fa-copy"></i> 复制
+                        </button>
+                    </div>
+                    <div class="answer-content">
+                        ${formattedAnswer}
+                    </div>
+                </div>
+            `;
+            
+            finalAnswerContainer.style.display = 'block';
+            
+            // 平滑滚动到答案区域
+            setTimeout(() => {
+                finalAnswerContainer.scrollIntoView({ 
+                    behavior: 'smooth', 
+                    block: 'start' 
+                });
+            }, 100);
+        } else {
+            console.log('未找到最终答案，数据详情:', {
+                hasGeneratedAnswer: 'generated_answer' in data,
+                generatedAnswerValue: data.generated_answer,
+                hasSummaryInfo: 'summary_info' in data,
+                allKeys: Object.keys(data)
+            });
+            
+            finalAnswerContent.innerHTML = `
+                <div class="no-final-answer">
+                    <i class="fas fa-exclamation-circle"></i>
+                    <div>
+                        <strong>未生成最终答案</strong>
+                        <div class="debug-info">
+                            后端返回字段: ${Object.keys(data).join(', ')}<br>
+                            可能原因: 
+                            <ul>
+                                <li>生成答案的字段名不匹配</li>
+                                <li>答案内容为空</li>
+                                <li>答案生成失败</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            `;
+            finalAnswerContainer.style.display = 'block';
+        }
+            
+            // 显示问答对区域
+            const qaResultsContainer = document.getElementById('qaResultsContainer');
+            const qaResultsContent = document.getElementById('qaResultsContent');
+            // const qaCountBadge = document.getElementById('qaCountBadge');
+            
+            if (qaResults.length > 0) {
+                // 更新数量徽章
+                // qaCountBadge.textContent = qaResults.length;
+                
+                // 获取最小分数阈值
+                const minScoreThreshold = parseFloat(document.getElementById('minScore').value);
+
+                // 获取语义优化开关状态
+                const useSemanticOptimization = document.getElementById('semanticSwitch').checked;
+                
+                // 过滤结果 - 只显示达到最小 reranker 分数的结果
+                const filteredResults = qaResults.filter(result => {
+                    const rerankScore = result._rerank?.score;
+                    // 如果有 reranker 分数，则使用它进行过滤；如果没有，则显示所有结果
+                    return rerankScore === undefined || rerankScore >= minScoreThreshold;
+                });
+
+                // 生成问答对HTML
+                let qaHTML = '';
+                
+                if (filteredResults.length === 0) {
+                    qaHTML = `
+                        <div class="no-results">
+                            未找到符合相似度要求的结果
+                            <br>
+                            <small>当前最小相似度: ${minScoreThreshold}，请尝试调整阈值</small>
+                        </div>
+                    `;
+                } else {
+                    // 在结果顶部显示当前搜索模式
+                    qaHTML += `
+                        <div class="search-mode-indicator">
+                            <div class="mode-info">
+                                🔍 搜索模式: 
+                                <span class="mode-tag ${useSemanticOptimization ? 'semantic-on' : 'semantic-off'}">
+                                    ${useSemanticOptimization ? '语义优化模式' : '基础检索模式'}
+                                </span>
+                                ${useSemanticOptimization ? 
+                                    '<span class="mode-description">(使用语义分析优化查询)</span>' : 
+                                    '<span class="mode-description">(使用原始查询进行检索)</span>'
+                                }
+                            </div>
+                        </div>
+                    `;
+                    
+                    filteredResults.forEach((result, index) => {
+                        // 构建分数显示 - 主要显示 reranker 分数
+                        let scoreInfo = '';
+                        const rerankScore = result._rerank?.score;
+                        
+                        if (rerankScore !== undefined) {
+                            // 显示 reranker 分数，并根据分数值设置颜色
+                            const scoreColor = rerankScore >= 0.8 ? '#28a745' : 
+                                            rerankScore >= 0.6 ? '#ffc107' : 
+                                            rerankScore >= 0.4 ? '#fd7e14' : '#dc3545';
+                            
+                            scoreInfo += `
+                                <span class="score-badge" style="background-color: ${scoreColor}">
+                                    Reranker 分数: ${rerankScore.toFixed(4)}
+                                </span>
+                            `;
+                        }
+
+                        if (useSemanticOptimization && result._semantic_optimization) {
+                            scoreInfo += `
+                                <span class="semantic-badge">
+                                    🧠 语义优化
+                                </span>
+                            `;
+                        }
+
+                        const answerContent = result.standard_answer || result.answer || '无答案';
+                        // 兼容处理 raw_content，后端返回时可能为非字符串（对象/数组等）
+                        let sourceRaw = result.raw_content;
+                        let sourceContent;
+                        if (sourceRaw === null || sourceRaw === undefined) {
+                            sourceContent = '无原文';
+                        } else if (typeof sourceRaw === 'string') {
+                            sourceContent = sourceRaw.trim() || '无原文';
+                        } else {
+                            // 非字符串时将其序列化，避免在前端对其执行字符串方法时报错
+                            try {
+                                sourceContent = JSON.stringify(sourceRaw, null, 2);
+                            } catch (e) {
+                                sourceContent = String(sourceRaw);
+                            }
+                        }
+
+                        // 检查原文是否为键值对格式，如果是则转换为表格（此处传入字符串）
+                        const isKeyValue = isKeyValueFormat(sourceContent);
+                        if (isKeyValue) {
+                            sourceContent = convertToTable(sourceContent);
+                        }
+
+                        qaHTML += `
+                            <div class="result-card">
+                                <div>${scoreInfo}</div>
+                                <div class="question-text">📝 问题: ${result.question || ''}</div>
+                                
+                                <div class="answer-section">
+                                    <div class="section-title">
+                                        <span>💡 答案</span>
+                                    </div>
+                                    <div class="content-wrapper">
+                                        <button class="copy-btn" onclick="copyText(this.parentElement.querySelector('.answer-content').textContent)">
+                                        </button>
+                                        <div class="answer-content">${answerContent}</div>
+                                    </div>
+                                </div>
+
+                                <div class="source-section">
+                                    <div class="section-title">
+                                        <span>📃 原文</span>
+                                        <div class="metadata">
+                                            🏷️ 分类: ${result.header || ''} | 📁 来源: ${result.file_source || ''}
+                                        </div>
+                                    </div>
+                                    <div class="content-wrapper">
+                                        <button class="copy-btn" onclick="copyText(this.parentElement.querySelector('.source-content').textContent)">
+                                        </button>
+                                        <div class="source-content">${isKeyValue ? sourceContent : `<div class="text-content">${sourceContent}</div>`}</div>
+                                    </div>
+                                </div>
+
+                                ${renderImagePreviews(processImageUrls(result.image_url))}
+                            </div>
+                        `;
+                    });
+                }
+                
+                qaResultsContent.innerHTML = qaHTML;
+                qaResultsContainer.style.display = 'block';
+                
+                // 确保问答对区域是折叠状态
+                qaResultsContent.classList.remove('expanded');
+                document.querySelector('.qa-results-toggle').classList.remove('expanded');
+            } else {
+                // 没有问答对
+                // qaCountBadge.textContent = '0';
+                qaResultsContent.innerHTML = '<div class="no-results">未检索到相关问答对</div>';
+                qaResultsContainer.style.display = 'block';
+            }
+        }
+
+        // 修改performSearch函数，确保在适当的时候调用加载状态
+        async function performSearch() {
+            const question = document.getElementById('questionInput').value;
+            const vin = document.getElementById('vin').value.trim();
+            const vehicle_number = document.getElementById('vehicle_number').value.trim();
+            const filter_label = document.getElementById('filterLabelSelect').value;
+            
+            if (!filter_label) {
+                alert('请选择问题类别！');
+                return;
+            }
+            
+            if (!question.trim()) {
+                alert('请输入问题！');
+                return;
+            }
+
+            // 显示加载状态
+            showLoading();
+
+            // 获取语义优化开关状态
+            const useSemanticOptimization = document.getElementById('semanticSwitch')?.checked || false;
+            
+            let engine_model = null;
+            let vehicleValidationResult = null;
+            
+            // 如果有输入VIN或车牌号，先验证车辆
+            if (vin || vehicle_number) {
+                try {
+                    vehicleValidationResult = await validateVehicle(vin, vehicle_number);
+                    
+                    if (!vehicleValidationResult.valid) {
+                        // 验证失败（如网络问题）
+                        hideLoading();
+                        alert(vehicleValidationResult.message);
+                        return;
+                    }
+                    
+                    if (!vehicleValidationResult.vehicle_found) {
+                        // 车辆不存在
+                        hideLoading();
+                        document.getElementById('finalAnswerContent').innerHTML = `
+                            <div class="no-results">
+                                <div class="vehicle-not-found">
+                                    <i class="fas fa-exclamation-triangle" style="color: #e74c3c; font-size: 20px;"></i>
+                                    <div>
+                                        <strong style="color: #c0392b;">数据库中没有该车辆</strong>
+                                        <div style="color: #7f8c8d; margin-top: 5px; font-size: 14px;">
+                                            VIN: ${vin || '未输入'} | 车牌号: ${vehicle_number || '未输入'}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                        document.getElementById('finalAnswerContainer').style.display = 'block';
+                        return;
+                    }
+                    
+                    // 车辆存在，获取engine_model
+                    engine_model = vehicleValidationResult.vehicle_info.engine_model;
+                } catch (error) {
+                    hideLoading();
+                    alert('车辆验证失败: ' + error.message);
+                    return;
+                }
+            }
+
+            // 构建请求参数
+            const params = {
+                question: question,
+                top_k_final: parseInt(document.getElementById('topK').value),
+                min_score: parseFloat(document.getElementById('minScore').value),
+                fusion_method: 'rerank',
+                vin: vin,
+                vehicle_number: vehicle_number,
+                engine_model: engine_model,
+                filter_label: filter_label,
+                use_semantic_optimization: useSemanticOptimization
+            };
+
+            try {
+                console.log('发送搜索请求:', params);
+                const backendHost = window.location.hostname || 'localhost';
+                const backendUrl = `http://${backendHost}:8000/api/search`;
+
+                const response = await fetch(backendUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(params)
+                });
+
+                // 记录响应状态
+                console.log('响应状态:', response.status, response.statusText);
+
+                if (!response.ok) {
+                    throw new Error(`网络请求失败: ${response.status} ${response.statusText}`);
+                }
+
+                const data = await response.json();
+                console.log('接收到的数据:', data);
+
+                // 添加更详细的调试信息
+                console.log('完整的响应数据结构:', JSON.stringify(data, null, 2));
+                console.log('所有字段名:', Object.keys(data));
+                console.log('generated_answer 字段是否存在:', 'generated_answer' in data);
+                console.log('generated_answer 字段值:', data.generated_answer);
+                console.log('generated_answer 字段类型:', typeof data.generated_answer);
+                console.log('generated_answer 字段长度:', data.generated_answer ? data.generated_answer.length : 0);
+
+                // 验证响应数据结构
+                if (!data || typeof data !== 'object') {
+                    throw new Error('响应数据格式错误');
+                }
+                // 调试：检查数据结构
+                console.log('data.generated_answer:', data.generated_answer);
+                console.log('data.results:', data.results);
+
+                // 隐藏加载状态，显示结果
+                hideLoading();
+                displayFinalAnswerAndQA(data);
+                
+            } catch (error) {
+                console.error('搜索出错:', error);
+                hideLoading();
+                document.getElementById('finalAnswerContent').innerHTML = `
+                    <div class="error-message">
+                        <div style="background: #fde8e8; padding: 15px; border-radius: 8px; 
+                                border-left: 4px solid #e74c3c;">
+                            <strong style="color: #c0392b;">搜索过程中出现错误</strong>
+                            <div style="color: #7f8c8d; margin-top: 5px;">
+                                ${error.message || '未知错误'}
+                            </div>
+                            <div style="color: #95a5a6; font-size: 12px; margin-top: 8px;">
+                                请检查网络连接或稍后重试
+                            </div>
+                        </div>
+                    </div>
+                `;
+                document.getElementById('finalAnswerContainer').style.display = 'block';
+                document.getElementById('qaResultsContainer').style.display = 'none';
+            }
+        }
+    
+    </script>
+</body>
+</html>
